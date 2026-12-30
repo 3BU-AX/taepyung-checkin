@@ -370,7 +370,7 @@ $('#sample').addEventListener('click',()=>{const P=[['홍길동','세일즈팀']
    v:[{cid:'x1',to:'홍길동',why:'빨간 넥타이가 정장과 정말 잘 어울려요'},{cid:'x2',to:'홍길동 님',why:'구두까지 색을 맞춘 정성이 대단합니다'},{cid:'x0',to:'김예시',why:'레드 스카프 포인트가 멋져요'}],
    t:[{id:'a',to:'박예시',from:'홍길동',body:'바쁜 날마다 먼저 전화 주셔서 정말 든든했습니다.\n내년에도 잘 부탁드립니다.'},{id:'b',to:'포승지점 여러분',from:'',body:'추운 날에도 안전하게 출고해 주셔서 고맙습니다.'}]});AD.key='x';load(true)});
 async function load(first){if(AD.busy)return;AD.busy=true;try{await needRoster();const r=await call('list',{key:AD.key});AD.c=r.checkins;AD.v=r.votes;AD.voters=r.voters;AD.t=r.letters.slice().reverse();AD.pick=AD.pick.filter(id=>AD.t.some(x=>x.id===id));mark();
-    if(first){$('#lock').style.display='none';$('#ad').style.display='block';clearInterval(AD.timer);AD.timer=setInterval(()=>load(false),EVERY)}
+    if(CH)CH.postMessage({t:'ping'});if(first){$('#lock').style.display='none';$('#ad').style.display='block';clearInterval(AD.timer);AD.timer=setInterval(()=>load(false),EVERY)}
     $('#upd').textContent=new Date().toLocaleTimeString('ko-KR')+' 기준 · 5초마다 저절로 새 글이 떠요'+(SAMPLE?' · 연습용 샘플(실제 응답 아님)':LIVE?'':' · 미리보기(이 기기에만 저장)');render();return true}
   catch(x){if(first)$('#pwErr').textContent=x.message==='setup'?'구글 시트 「설정」 탭 B1 칸에 비밀번호를 먼저 적어 주세요.':x.message==='key'?'비밀번호가 맞지 않습니다.':'연결하지 못했어요. 잠시 후 다시 눌러 주세요.';else $('#upd').textContent='불러오지 못했어요. 곧 다시 시도합니다.';return false}finally{AD.busy=false}}
 if(!LIVE)addEventListener('storage',e=>{if(e.key==='tp2_demo'&&AD.key)load(false)});  /* 미리보기: 다른 창에서 쓰면 바로 */
@@ -411,13 +411,17 @@ function render(){status();
 /* 발표 창: 내용만 나오는 창을 따로 띄우고, 이 화면(매니저)은 조종만 합니다. 띄운 순간의 결과로 고정(발표 중에 새 표가 들어와도 바뀌지 않음) */
 const SOLO=/[?&]stage\b/.test(location.search),CH=window.BroadcastChannel?new BroadcastChannel('tp-stage'+(SAMPLE?'-sample':'')):null;let WIN=null;
 const tell=()=>{if(CH&&!SOLO)CH.postMessage({t:'show',kind:AD.kind,win:AD.win,i:AD.i})};
-function stageWin(front){if(WIN&&!WIN.closed){if(front)WIN.focus();return true}
-  WIN=window.open(location.pathname+'?stage=1'+(SAMPLE?'&sample=1':''),'tpStage','popup,width=1100,height=640');
+/* 발표 창이 살아 있으면(AD.link) 새로 열지 않습니다. 전체 화면으로 잘 보이는 중이면 창은 건드리지 않고 내용만 바꿉니다(앞으로 가져오면 전체 화면이 풀림) */
+function stageWin(){if(WIN&&WIN.closed){WIN=null;AD.link=null}if(AD.link&&!WIN&&Date.now()-AD.at>12000)AD.link=null;const L=AD.link,has=WIN&&!WIN.closed;
+  if(L||has){if(has&&!(L&&L.full&&L.seen)){WIN.focus();refull()}return true}
+  WIN=window.open(location.pathname+'?stage=1'+(SAMPLE?'&sample=1':''),'tpStage','popup,left=0,top=0,width='+screen.availWidth+',height='+screen.availHeight);
   if(!WIN){toast('팝업이 막혀 있어요. 주소창 오른쪽 끝의 팝업 표시를 눌러 허용한 뒤 다시 눌러 주세요.');return false}return true}
-function openStage(kind,list,i){if(!list.length){toast('아직 보여 줄 내용이 없어요.');return}if(!stageWin(true))return;AD.kind=kind;AD.win=list;AD.i=i;tell();ctl()}
+/* 매니저 화면에서 누른 클릭으로 발표 창을 다시 전체 화면으로 */
+function refull(){if(WIN&&!WIN.closed)try{WIN.postMessage({t:'full'},{targetOrigin:location.origin,delegate:'fullscreen'})}catch(e){}}
+function openStage(kind,list,i){if(!list.length){toast('아직 보여 줄 내용이 없어요.');return}if(!stageWin())return;AD.kind=kind;AD.win=list;AD.i=i;tell();ctl()}
 function ctl(){const on=!!AD.kind,L=AD.kind==='letter',n=AD.win.length;$('#ctl').classList.toggle('on',on);if(!on)return;
   $('#sPrev').style.display=$('#sNext').style.display=L&&n<2?'none':'';$('#sPrev').disabled=!L&&AD.i===0;$('#sNext').disabled=!L&&AD.i===1;$('#sNext').textContent=!L&&AD.i===0?'결과 공개':'다음';
-  const shut=!WIN||WIN.closed;$('#ctlNow').innerHTML='<small>'+(shut&&!AD.link?'발표 창이 닫혀 있어요. 「발표 창 열기」를 눌러 주세요.':'지금 발표 창에 나오는 내용')+'</small>'+esc(L?dear(AD.win[AD.i].to)+(n>1?' ('+(AD.i+1)+'/'+n+')':''):AD.i?'베스트 드레서 '+AD.win.map(x=>x.name).join(', '):'베스트 드레서 · 두구두구 (아직 결과 안 나옴)')}
+  const shut=WIN?WIN.closed:!AD.link;$('#ctlNow').innerHTML='<small>'+(shut?'발표 창이 닫혀 있어요. 「발표 창 열기」를 눌러 주세요.':'지금 발표 창에 나오는 내용')+'</small>'+esc(L?dear(AD.win[AD.i].to)+(n>1?' ('+(AD.i+1)+'/'+n+')':''):AD.i?'베스트 드레서 '+AD.win.map(x=>x.name).join(', '):'베스트 드레서 · 두구두구 (아직 결과 안 나옴)')}
 function closeStage(){AD.kind='';AD.win=[];AD.i=0;tell();ctl()}
 function paintStage(){const c=$('#sCard');$('#stage .mid').scrollTop=0;
   cancelAnimationFrame(party.r);$('#fx').width=1;
@@ -435,16 +439,19 @@ $('#lets').addEventListener('click',e=>{const o=e.target.closest('[data-one]'),b
   if(b){const id=b.dataset.id,i=AD.pick.indexOf(id);if(i<0)AD.pick.push(id);else AD.pick.splice(i,1);render();const f=$$('#lets [data-id]').find(x=>x.dataset.id===id);if(f)f.focus({preventScroll:true})}});
 $('#goPick').addEventListener('click',()=>{if(!AD.pick.length){toast('먼저 아래에서 편지를 눌러 골라 주세요.');return}openStage('letter',AD.pick.map(id=>AD.t.find(x=>x.id===id)).filter(Boolean),0)});
 $('#sPrev').addEventListener('click',()=>turn(-1));$('#sNext').addEventListener('click',()=>turn(1));$('#sClose').addEventListener('click',closeStage);
-$('#openWin').addEventListener('click',()=>{if(stageWin(true)){tell();ctl()}});
+$('#openWin').addEventListener('click',()=>{if(stageWin()){tell();ctl()}});
 const KEY={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1};
 document.addEventListener('keydown',e=>{const d=KEY[e.key];if(!d||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(SOLO){e.preventDefault();CH&&CH.postMessage({t:'turn',d})}else if(AD.kind&&!$('#rs').classList.contains('on')){e.preventDefault();turn(d)}});
-if(CH)CH.onmessage=({data:m})=>{if(SOLO){if(m.t==='show'){AD.kind=m.kind;AD.win=m.win;AD.i=m.i;paintStage()}}
-  else if(!AD.key)return;else if(m.t==='ready'){AD.link=true;tell();ctl()}else if(m.t==='bye'){AD.link=false;setTimeout(ctl,300)}else if(m.t==='turn')turn(m.d)};
+if(CH)CH.onmessage=({data:m})=>{if(SOLO){if(m.t==='show'){AD.kind=m.kind;AD.win=m.win;AD.i=m.i;paintStage()}else if(m.t==='ping')here()}
+  else if(!AD.key)return;else if(m.t==='ready'){AD.link=m;AD.at=Date.now();tell();ctl()}else if(m.t==='here'){AD.link=m;AD.at=Date.now();ctl()}else if(m.t==='bye'){AD.link=null;setTimeout(ctl,300)}else if(m.t==='turn')turn(m.d)};
+/* 매니저 화면을 새로고침했을 때 이미 떠 있는 발표 창을 다시 잡습니다 */
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(!SOLO&&e.data.t==='win')WIN=e.source;if(SOLO&&e.data.t==='full'&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})});
 /* 발표 창 쪽 */
+function here(t){if(CH)CH.postMessage({t:t||'here',full:!!document.fullscreenElement,seen:document.visibilityState==='visible'});try{if(window.opener)window.opener.postMessage({t:'win'},location.origin)}catch(e){}}
 function solo(){document.title='발표 화면 · 태평철강 출정식';const s=$('#stage');s.classList.add('on','solo');paintStage();
-  const full=()=>s.classList.toggle('full',!!document.fullscreenElement);document.addEventListener('fullscreenchange',full);
+  const full=()=>{s.classList.toggle('full',!!document.fullscreenElement);here()};document.addEventListener('visibilitychange',()=>here());document.addEventListener('fullscreenchange',full);
   s.addEventListener('click',()=>{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
-  if(CH){CH.postMessage({t:'ready'});addEventListener('pagehide',()=>CH.postMessage({t:'bye'}))}}
+  if(CH){here('ready');addEventListener('pagehide',()=>CH.postMessage({t:'bye'}))}}
 
 /* ---- 초기화 ---- */
 const rsOpen=o=>{$('#rs').classList.toggle('on',o);$('#rsW').value='';$('#rsErr').textContent='';(o?$('#rsW'):$('#goReset')).focus()};
