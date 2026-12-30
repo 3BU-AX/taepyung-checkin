@@ -132,8 +132,6 @@ h2{margin:0;font-size:26px;line-height:1.35;font-weight:900;outline:0}
 /* 무대 */
 #stage{display:none;position:fixed;inset:0;z-index:20;flex-direction:column;color:#fff;background:radial-gradient(circle at 50% 110%,#B4361A,#6E0E11 48%,#3A070A)}
 #stage.on{display:flex}
-#stage .bar{display:flex;justify-content:flex-end;gap:8px;padding:16px 20px}
-#stage .bar button{min-height:40px;padding:0 16px;border:1px solid rgba(255,255,255,.4);border-radius:10px;background:transparent;color:#fff;font-size:14px}
 #stage .mid{flex:1;overflow:auto;display:flex}
 #stage .card{margin:auto;width:min(1100px,88vw);padding:12px 0 7vh}
 .st1{text-align:center}.st1 .t{font-size:clamp(20px,2.6vw,36px);color:var(--gold);font-weight:700}
@@ -143,7 +141,20 @@ h2{margin:0;font-size:26px;line-height:1.35;font-weight:900;outline:0}
 .st2 .to{font-size:clamp(30px,4vw,60px)}.st2 .from{text-align:right;font-size:clamp(26px,3.2vw,48px)}
 .st1 .rz svg{height:17vh}.st1 .w{animation:pop .6s cubic-bezier(.2,1.5,.4,1)}.drum{animation:dr .16s linear infinite alternate}@keyframes dr{to{transform:translateY(-5px)}}
 .st2 .bd{margin:3vh 0;white-space:pre-wrap;line-height:1.45}
-.toast{display:none;position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:30;width:max-content;max-width:88vw;padding:14px 20px;border-radius:12px;background:#1C1212;color:#fff;font-size:15px}
+/* 발표 창(따로 뜨는 화면): 단추 없이 내용만 */
+#stage.solo .card:not(.st2){padding:5vh 0}#stage.solo.full{cursor:none}
+.st0{text-align:center}.st0 img{height:clamp(30px,5vh,60px);filter:brightness(0) invert(1)}.st0 .w{margin:3vh 0 0;font-size:clamp(44px,7vw,110px);line-height:1.2;font-weight:900}
+#fsTip{display:none;position:fixed;left:0;right:0;bottom:22px;z-index:25;text-align:center;font-size:16px;color:#F9E4D2}#stage.solo:not(.full)~#fsTip{display:block}
+/* 매니저 화면 아래 발표 조종 막대 */
+#ctl{display:none;position:fixed;left:0;right:0;bottom:0;z-index:15;background:#2A0507;color:#fff;box-shadow:0 -6px 24px rgba(30,0,0,.25)}#ctl.on{display:block}
+#ctl>div{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#ctl p{flex:1 1 300px;margin:0;font-size:16px;line-height:1.45}#ctl p small{display:block;font-size:14px;color:#F6CE7E}
+#ctl button{min-height:46px;padding:0 20px;border:1px solid rgba(255,255,255,.45);border-radius:10px;background:transparent;color:#fff;font-size:16px;font-weight:700}#ctl button.g{background:var(--gold);border-color:var(--gold);color:#3A070A}
+#ad{padding-bottom:140px}
+/* 초기화 확인 */
+#rs{display:none;position:fixed;inset:0;z-index:18;background:rgba(30,5,5,.6);padding:20px;overflow:auto}#rs.on{display:flex}
+#rs form{margin:auto;width:min(460px,100%);padding:28px 26px;border-radius:16px;background:#fff;display:flex;flex-direction:column;gap:14px}#rs h3{margin:0;font-size:22px}#rs p{margin:0;font-size:15px;line-height:1.65}#rs .err{color:var(--red)}
+.toast{pointer-events:none;display:none;position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:30;width:max-content;max-width:88vw;padding:14px 20px;border-radius:12px;background:#1C1212;color:#fff;font-size:15px}
 @media(max-width:820px){.cols{grid-template-columns:1fr}}
 </style></head>
 <body>
@@ -200,17 +211,20 @@ h2{margin:0;font-size:26px;line-height:1.35;font-weight:900;outline:0}
     <p class="err" id="pwErr" role="alert"></p><button class="btn" type="submit">열기</button>
     <button class="btn ghost" type="button" id="sample" style="display:none">예시 답을 넣고 보기</button><a class="btn ghost" id="toSample" href="?admin=1&amp;sample=1" style="text-align:center;text-decoration:none">샘플로 연습하기</a><p class="help" id="demoHelp" style="display:none">미리보기에서는 아무 비밀번호나 넣어도 열립니다.</p></form>
   <div class="ad" id="ad">
-    <div class="adh"><div><h2>출정식 현황<span class="live">● LIVE</span></h2><p id="upd"></p></div><button class="sm" id="refresh" type="button">새로고침</button></div>
+    <div class="adh"><div><h2>출정식 현황<span class="live">● LIVE</span></h2><p id="upd"></p></div><span class="bts"><button class="sm r" id="openWin" type="button">발표 창 열기</button><button class="sm" id="refresh" type="button">새로고침</button><button class="sm" id="goReset" type="button">초기화</button></span></div>
     <div class="kpi"><div><span>체크인</span><b id="n1"></b><i class="pb"><i id="b1"></i></i><small id="s1"></small></div><div><span>베스트 드레서 투표</span><b id="n2"></b><i class="pb"><i id="b2"></i></i><small id="s2"></small></div><div><span>감사 편지</span><b id="n3"></b><small id="s3"></small></div></div>
     <section class="att"><div class="ch"><h3>누가 왔나요</h3><button class="sm" id="onlyNo" type="button" aria-pressed="false">아직 안 온 분만 보기</button></div><div id="att"></div></section>
     <div class="cols">
       <div><div class="ch"><h3>감사 편지</h3><span class="bts"><button class="sm" id="goRand" type="button">무작위로 한 통</button><button class="sm r" id="goPick" type="button">고른 편지 띄우기</button></span></div><p class="tip" id="pickTip"></p><div id="lets"></div></div>
-      <div><div class="ch"><h3>베스트 드레서</h3><button class="sm r" id="goDress" type="button">무대 화면으로 발표</button></div><div id="ranks"></div></div>
+      <div><div class="ch"><h3>베스트 드레서</h3><button class="sm r" id="goDress" type="button">발표 창에 띄우기</button></div><div id="ranks"></div></div>
     </div>
   </div>
 </section>
 
-<div id="stage"><div class="bar"><button id="sPrev" type="button">이전</button><button id="sNext" type="button">다음</button><button id="sClose" type="button">닫기</button></div><div class="mid"><div class="card" id="sCard"></div></div></div>
+<div id="ctl" role="region" aria-label="발표 창 조종"><div><p id="ctlNow" aria-live="polite"></p><button id="sPrev" type="button">이전</button><button class="g" id="sNext" type="button">다음</button><button id="sClose" type="button">내리기</button></div></div>
+<div id="rs" role="dialog" aria-modal="true" aria-labelledby="rsH"><form id="rsForm"><h3 id="rsH">모든 기록을 비울까요?</h3><p id="rsN"></p><p class="help">구글 시트에는 백업 탭이 남습니다. 휴대폰은 페이지를 다시 열면 입장부터 새로 시작합니다.</p>
+  <div class="field"><label for="rsW">계속하려면 「초기화」라고 적어 주세요</label><input id="rsW" autocomplete="off"></div><p class="err" id="rsErr" role="alert"></p><button class="btn" type="submit" id="rsGo">모두 비우기</button><button class="btn ghost" type="button" id="rsNo">취소</button></form></div>
+<div id="stage"><div class="mid"><div class="card" id="sCard"></div></div></div><div id="fsTip">이 창을 빔프로젝터 화면으로 옮긴 뒤, 화면을 한 번 클릭하면 꽉 차게 나옵니다</div>
 <canvas id="fx"></canvas>
 <div class="toast" id="toast" role="status"></div>
 
@@ -243,7 +257,8 @@ DONE.votes=DONE.votes||(DONE.vote?[norm(DONE.vote)]:[]);
 /* ---- 저장: Apps Script 안이면 구글 시트, 그냥 열면 이 기기에만 ---- */
 function demo(a,d){const db=LS.g('tp2_demo',{c:[],v:[],t:[]});
   if(a==='checkin'){const o=db.c.find(x=>x.cid===d.cid)||db.c.find(x=>norm(x.name)===norm(d.name)&&x.team===d.team);if(o){o.name=d.name;o.team=d.team;d.cid=o.cid}else db.c.push(d);LS.s('tp2_demo',db);return {ok:true,cid:d.cid}}
-  if(a==='people'){const o=db.c.map(x=>({name:x.name,team:x.team}));return {ok:true,people:o}}
+  if(a==='people'){const o=db.c.map(x=>({name:x.name,team:x.team}));return {ok:true,people:o,epoch:LS.g('tp2_demoEpoch','')}}
+  if(a==='reset'){LS.s('tp2_demo',{c:[],v:[],t:[]});const e=uid();LS.s('tp2_demoEpoch',e);return {ok:true,epoch:e}}
   if(a==='vote'){db.v=db.v.filter(x=>!(x.cid===d.cid&&norm(x.to)===norm(d.to)));db.v.push(d)}
   if(a==='letter'&&!db.t.some(x=>x.id===d.id))db.t.push(d);
   if(a==='list')return {ok:true,checkins:db.c,votes:db.v,voters:new Set(db.v.map(x=>x.cid)).size,letters:db.t};
@@ -252,9 +267,12 @@ function demo(a,d){const db=LS.g('tp2_demo',{c:[],v:[],t:[]});
 async function post(a,d){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);
   try{const r=await fetch(CONFIG.API,{method:'POST',credentials:'omit',body:JSON.stringify({action:a,d}),signal:c.signal});return JSON.parse(await r.text())}
   catch(e){if(i>1)throw e;await new Promise(o=>setTimeout(o,900*(i+1)))}finally{clearTimeout(t)}}}
+/* 매니저가 초기화하면 시트의 초기화 번호가 바뀝니다. 번호가 다르면 이 휴대폰의 입장·투표 기억을 지우고 처음부터 */
+function epoch(e){if(!e||SAMPLE||LS.g('tp2_epoch','')===e)return;LS.s('tp2_epoch',e);const had=!!ME||DONE.votes.length||DONE.letters;ME=null;DONE={votes:[],letters:0};LS.s('tp2_me',null);LS.s('tp2_done',DONE);
+  if(had&&!$('#admin').classList.contains('on')&&!$('#stage').classList.contains('solo')){show('welcome');$('#c_name').value='';toast('체크인이 새로 시작되었어요. 다시 입장해 주세요.')}}
 let rosterJob=null;
 function needRoster(){if(!CONFIG.API||Object.keys(CONFIG.PEOPLE).length)return Promise.resolve();
-  return rosterJob=rosterJob||call('roster').then(r=>{CONFIG.PEOPLE=r.roster;ranks()}).finally(()=>{rosterJob=null})}
+  return rosterJob=rosterJob||call('roster').then(r=>{CONFIG.PEOPLE=r.roster;ranks();epoch(r.epoch)}).finally(()=>{rosterJob=null})}
 async function call(a,d={}){const r=CONFIG.API?await post(a,d):GAS?await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(a,d)):demo(a,d);
   if(!r||!r.ok)throw new Error(r&&r.error||'fail');return r}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
@@ -307,7 +325,7 @@ const RANK={};function ranks(){Object.values(CONFIG.PEOPLE).flat().forEach(s=>{c
 const full=s=>{const n=norm(s);return RANK[n]?n+' '+RANK[n]:s},order=p=>{const i=CONFIG.RANKS.indexOf(RANK[norm(p.name)]);return i<0?99:i};
 const chip=(p,on)=>{const r=RANK[norm(p.name)];return '<button class="p'+(on===true?' on':'')+'" type="button" data-w="'+esc(full(p.name))+'">'+(on===true?'✓ ':'')+esc(r?norm(p.name):p.name)+(r?'<small>'+esc(r)+'</small>':'')+'</button>'};
 function roster(n){n=n.slice();Object.entries(CONFIG.PEOPLE).forEach(([team,a])=>a.forEach(s=>{const name=s.split(' ')[0];if(!n.some(p=>norm(p.name)===name))n.push({name,team})}));return n}
-async function loadPeople(){if(!PEOPLE.length)PEOPLE=roster([]);const get=async()=>{try{await needRoster();const n=roster((await call('people')).people||[]);if(JSON.stringify(n)!==JSON.stringify(PEOPLE)){PEOPLE=n;paintWho()}}catch(e){}};paintWho();get();clearInterval(poll);
+async function loadPeople(){if(!PEOPLE.length)PEOPLE=roster([]);const get=async()=>{try{await needRoster();const r=await call('people'),n=roster(r.people||[]);epoch(r.epoch);if(JSON.stringify(n)!==JSON.stringify(PEOPLE)){PEOPLE=n;paintWho()}}catch(e){}};paintWho();get();clearInterval(poll);
   poll=setInterval(()=>{if($('#dress.on .step.on[data-s=pick],#thanks.on .step.on[data-s=pick]'))get();else clearInterval(poll)},15000)}
 function choose(k,name){name=name.trim();const er=$('#'+k+'Err1');
   if(!name){er.textContent='이름을 적어 주세요.';return}
@@ -345,7 +363,7 @@ $('#tform').addEventListener('submit',e=>{e.preventDefault();if(!$('#thanks .ste
 const AD={pick:[],key:'',c:[],v:[],t:[],win:[],kind:'',i:0,timer:0,seen:null,busy:false};const EVERY=5000,NEWFOR=60000;
 const vk=x=>'v'+norm(x.to)+'|'+x.why,isNew=k=>AD.seen&&Date.now()-(AD.seen.get(k)||0)<NEWFOR,tag=k=>isNew(k)?'<i class="nw">새 글</i>':'';
 /* 처음 불러온 것은 빼고, 그 뒤에 도착한 것만 「새 글」 */
-function mark(){const f=!AD.seen,ks=[...AD.v.map(vk),...AD.t.map(x=>'t'+x.id)];if(f)AD.seen=new Map();let n=0;ks.forEach(k=>{if(!AD.seen.has(k)){AD.seen.set(k,f?0:Date.now());if(!f)n++}});if(n&&!$('#stage').classList.contains('on'))toast('새 글 '+n+'개가 도착했어요')}
+function mark(){const f=!AD.seen,ks=[...AD.v.map(vk),...AD.t.map(x=>'t'+x.id)];if(f)AD.seen=new Map();let n=0;ks.forEach(k=>{if(!AD.seen.has(k)){AD.seen.set(k,f?0:Date.now());if(!f)n++}});if(n)toast('새 글 '+n+'개가 도착했어요')}
 $('#lock').addEventListener('submit',e=>{e.preventDefault();AD.key=$('#pw').value;load(true)});
 $('#sample').addEventListener('click',()=>{const P=[['홍길동','세일즈팀'],['김예시','경영지원팀'],['이예시','시화지점'],['박예시','영업관리팀']];
   LS.s('tp2_demo',{c:P.map((p,i)=>({cid:'x'+i,name:p[0],team:p[1]})),
@@ -390,30 +408,61 @@ function render(){status();
   const h=AD.t.map(x=>{const k=AD.pick.indexOf(x.id)+1;return '<div class="lr'+(k?' on':'')+'"><button class="lt" type="button" data-id="'+esc(x.id)+'" aria-pressed="'+!!k+'"><i class="ck">'+(k||'')+'</i><span><b>'+esc(dear(x.to))+'</b>'+tag('t'+x.id)+'<p>'+esc(x.body)+'</p><small>'+esc(x.from||'익명')+'</small></span></button><button class="sm one" type="button" data-one="'+esc(x.id)+'">띄우기</button></div>'}).join('')||'<div class="none">아직 편지가 없습니다.</div>';
   if(render.h!==h){render.h=h;$('#lets').innerHTML=h}
   const n=AD.pick.length;$('#goPick').textContent=n?'고른 편지 '+n+'통 띄우기':'고른 편지 띄우기';$('#pickTip').textContent=n?'번호 순서대로 나옵니다. 다시 누르면 빠집니다.':'읽어 줄 편지를 누르면 번호가 붙고, 그 순서대로 띄울 수 있어요.'}
-/* 무대: 띄운 순간의 결과로 고정합니다(발표 중에 새 표가 들어와도 바뀌지 않음) */
-function openStage(kind,list,i){if(!list.length){toast('아직 보여 줄 내용이 없어요.');return}AD.kind=kind;AD.win=list;AD.i=i;['#sPrev','#sNext'].forEach(s=>$(s).style.display=kind==='letter'&&list.length<2?'none':'');$('#stage').classList.add('on');paintStage()}
+/* 발표 창: 내용만 나오는 창을 따로 띄우고, 이 화면(매니저)은 조종만 합니다. 띄운 순간의 결과로 고정(발표 중에 새 표가 들어와도 바뀌지 않음) */
+const SOLO=/[?&]stage\b/.test(location.search),CH=window.BroadcastChannel?new BroadcastChannel('tp-stage'+(SAMPLE?'-sample':'')):null;let WIN=null;
+const tell=()=>{if(CH&&!SOLO)CH.postMessage({t:'show',kind:AD.kind,win:AD.win,i:AD.i})};
+function stageWin(front){if(WIN&&!WIN.closed){if(front)WIN.focus();return true}
+  WIN=window.open(location.pathname+'?stage=1'+(SAMPLE?'&sample=1':''),'tpStage','popup,width=1100,height=640');
+  if(!WIN){toast('팝업이 막혀 있어요. 주소창 오른쪽 끝의 팝업 표시를 눌러 허용한 뒤 다시 눌러 주세요.');return false}return true}
+function openStage(kind,list,i){if(!list.length){toast('아직 보여 줄 내용이 없어요.');return}if(!stageWin(true))return;AD.kind=kind;AD.win=list;AD.i=i;tell();ctl()}
+function ctl(){const on=!!AD.kind,L=AD.kind==='letter',n=AD.win.length;$('#ctl').classList.toggle('on',on);if(!on)return;
+  $('#sPrev').style.display=$('#sNext').style.display=L&&n<2?'none':'';$('#sPrev').disabled=!L&&AD.i===0;$('#sNext').disabled=!L&&AD.i===1;$('#sNext').textContent=!L&&AD.i===0?'결과 공개':'다음';
+  const shut=!WIN||WIN.closed;$('#ctlNow').innerHTML='<small>'+(shut&&!AD.link?'발표 창이 닫혀 있어요. 「발표 창 열기」를 눌러 주세요.':'지금 발표 창에 나오는 내용')+'</small>'+esc(L?dear(AD.win[AD.i].to)+(n>1?' ('+(AD.i+1)+'/'+n+')':''):AD.i?'베스트 드레서 '+AD.win.map(x=>x.name).join(', '):'베스트 드레서 · 두구두구 (아직 결과 안 나옴)')}
+function closeStage(){AD.kind='';AD.win=[];AD.i=0;tell();ctl()}
 function paintStage(){const c=$('#sCard');$('#stage .mid').scrollTop=0;
+  cancelAnimationFrame(party.r);$('#fx').width=1;
+  if(!AD.kind){c.className='card st0';c.innerHTML='<img src="'+$('#welcome .logo').src+'" alt="태평철강"><div class="w">2027<br>태평철강 출정식</div>';return}
   if(AD.kind==='dress'){c.className='card st1';if(AD.i===1)party(260);
     c.innerHTML=AD.i===0?'<div class="t">2027 태평철강 출정식</div><div class="w">오늘의<br>베스트 드레서</div><div class="q drum">두구두구두구…</div>'
       :'<div class="rz">'+ROSE+'</div><div class="t">오늘의 베스트 드레서'+(AD.win.length>1?' · 공동 수상':'')+'</div><div class="w">'+AD.win.map(x=>esc(x.name)).join('<br>')+'</div>'+AD.win.flatMap(x=>x.why.slice(0,AD.win.length>1?2:4)).map(w=>'<p class="q">“'+esc(w)+'”</p>').join('')}
   else{const x=AD.win[AD.i],n=x.body.length;c.className='card st2 pen';
     c.innerHTML='<div class="to">'+esc(dear(x.to))+'</div><div class="bd" style="font-size:clamp(18px,'+(n<120?4.2:n<300?3.2:2.4)+'vw,'+(n<120?66:n<300?48:36)+'px)">'+esc(x.body)+'</div><div class="from">'+(x.from?esc(x.from):'익명의 동료')+' 드림</div>'}}
-function turn(d){const n=AD.kind==='dress'?2:AD.win.length;AD.i=AD.kind==='dress'?Math.max(0,Math.min(1,AD.i+d)):(AD.i+d+n)%n;paintStage()}
+function turn(d){if(!AD.kind)return;const n=AD.kind==='dress'?2:AD.win.length;AD.i=AD.kind==='dress'?Math.max(0,Math.min(1,AD.i+d)):(AD.i+d+n)%n;tell();ctl()}
 $('#goDress').addEventListener('click',()=>{const r=tally();openStage('dress',r.filter(x=>x.why.length===r[0].why.length),0)});
 $('#goRand').addEventListener('click',()=>openStage('letter',AD.t.slice(),Math.floor(Math.random()*AD.t.length)));
 $('#lets').addEventListener('click',e=>{const o=e.target.closest('[data-one]'),b=e.target.closest('[data-id]');
   if(o){openStage('letter',AD.t.filter(x=>x.id===o.dataset.one),0);return}
   if(b){const id=b.dataset.id,i=AD.pick.indexOf(id);if(i<0)AD.pick.push(id);else AD.pick.splice(i,1);render();const f=$$('#lets [data-id]').find(x=>x.dataset.id===id);if(f)f.focus({preventScroll:true})}});
 $('#goPick').addEventListener('click',()=>{if(!AD.pick.length){toast('먼저 아래에서 편지를 눌러 골라 주세요.');return}openStage('letter',AD.pick.map(id=>AD.t.find(x=>x.id===id)).filter(Boolean),0)});
-$('#sPrev').addEventListener('click',()=>turn(-1));$('#sNext').addEventListener('click',()=>turn(1));$('#sClose').addEventListener('click',()=>$('#stage').classList.remove('on'));
-document.addEventListener('keydown',e=>{if(!$('#stage').classList.contains('on'))return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1);if(e.key==='Escape')$('#sClose').click()});
+$('#sPrev').addEventListener('click',()=>turn(-1));$('#sNext').addEventListener('click',()=>turn(1));$('#sClose').addEventListener('click',closeStage);
+$('#openWin').addEventListener('click',()=>{if(stageWin(true)){tell();ctl()}});
+const KEY={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1};
+document.addEventListener('keydown',e=>{const d=KEY[e.key];if(!d||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(SOLO){e.preventDefault();CH&&CH.postMessage({t:'turn',d})}else if(AD.kind&&!$('#rs').classList.contains('on')){e.preventDefault();turn(d)}});
+if(CH)CH.onmessage=({data:m})=>{if(SOLO){if(m.t==='show'){AD.kind=m.kind;AD.win=m.win;AD.i=m.i;paintStage()}}
+  else if(!AD.key)return;else if(m.t==='ready'){AD.link=true;tell();ctl()}else if(m.t==='bye'){AD.link=false;setTimeout(ctl,300)}else if(m.t==='turn')turn(m.d)};
+/* 발표 창 쪽 */
+function solo(){document.title='발표 화면 · 태평철강 출정식';const s=$('#stage');s.classList.add('on','solo');paintStage();
+  const full=()=>s.classList.toggle('full',!!document.fullscreenElement);document.addEventListener('fullscreenchange',full);
+  s.addEventListener('click',()=>{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})});
+  if(CH){CH.postMessage({t:'ready'});addEventListener('pagehide',()=>CH.postMessage({t:'bye'}))}}
+
+/* ---- 초기화 ---- */
+const rsOpen=o=>{$('#rs').classList.toggle('on',o);$('#rsW').value='';$('#rsErr').textContent='';(o?$('#rsW'):$('#goReset')).focus()};
+$('#goReset').addEventListener('click',()=>{$('#rsN').innerHTML='체크인 <b>'+AD.c.length+'명</b>, 베스트 드레서 투표 <b>'+AD.v.length+'표</b>, 감사 편지 <b>'+AD.t.length+'통</b>이 화면에서 모두 사라집니다.'+(SAMPLE?' (연습용 샘플이라 실제 기록은 그대로입니다)':'');rsOpen(true)});
+$('#rsNo').addEventListener('click',()=>rsOpen(false));$('#rs').addEventListener('keydown',e=>{if(e.key==='Escape')rsOpen(false)});
+$('#rsForm').addEventListener('submit',async e=>{e.preventDefault();if($('#rsW').value.trim()!=='초기화'){$('#rsErr').textContent='「초기화」라고 똑같이 적어 주세요.';return}
+  const b=$('#rsGo');b.disabled=true;b.textContent='비우는 중…';
+  try{while(AD.busy)await new Promise(o=>setTimeout(o,100));await call('reset',{key:AD.key,rid:uid()});AD.pick=[];AD.seen=null;closeStage();rsOpen(false);await load(false);toast('모두 비웠어요. 처음부터 시작합니다.')}
+  catch(x){$('#rsErr').textContent=x.message==='action'?'저장 코드(Code.gs)가 예전 버전이라 초기화할 수 없어요. 새 버전으로 배포해 주세요.':'비우지 못했어요. 잠시 후 다시 눌러 주세요.'}
+  b.disabled=false;b.textContent='모두 비우기'});
 
 /* ---- 시작 ---- */
 function start(p){
+  if(SOLO){solo();return}
   if(!LIVE){['#demoAdmin','#sample','#demoHelp'].forEach(s=>$(s).style.display='block');$('#demoAdmin').onclick=()=>show('admin')}
   if('admin' in p){show('admin');if(SAMPLE){fillSample();AD.key='x';load(true)}return}
   if('reset' in p){ME=null;DONE={votes:[],letters:0};LS.s('tp2_me',null);LS.s('tp2_done',DONE)}
   show(ME?'hub':'welcome')}
-needRoster().catch(()=>{});
+if(!SOLO)needRoster().catch(()=>{});
 if(GAS)google.script.url.getLocation(l=>start(l.parameter||{}));else start(Object.fromEntries(new URLSearchParams(location.search)));
 </script></body></html>
